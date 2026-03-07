@@ -1,5 +1,13 @@
 import { Button } from "@/components/ui/button";
-import { Info, MapPin, Moon, Settings, Sun, Zap } from "lucide-react";
+import {
+  ExternalLink,
+  Info,
+  MapPin,
+  Moon,
+  Settings,
+  Sun,
+  Zap,
+} from "lucide-react";
 import { AnimatePresence, motion } from "motion/react";
 import { useCallback, useState } from "react";
 import { toast } from "sonner";
@@ -16,6 +24,7 @@ interface HomeViewProps {
   actor: backendInterface | null;
   onToggleTheme: () => void;
   onNavigateAbout: () => void;
+  onNavigateLanding: () => void;
   onSettingsSave: (name: string, phone: string, theme: string) => Promise<void>;
 }
 
@@ -41,7 +50,7 @@ function buildWhatsAppMessage(
   const mapsUrl = `https://maps.google.com/?q=${lat},${lng}`;
 
   const destinataire = contactName ? `\nDestinataire: ${contactName}` : "";
-  return `🚨 ALERTE - Alertes.App\n📅 ${dateStr}\n📍 Coordonnées: ${lat.toFixed(6)}, ${lng.toFixed(6)}\n🗺️ Voir sur la carte: ${mapsUrl}\n⚠️ Envoyé depuis Alertes.App${destinataire}`;
+  return `🚨 ALERTE - Alertes.App\n📅 ${dateStr}\n\n💬 Ceci est un message d'alerte…\n\n📍 Coordonnées: ${lat.toFixed(6)}, ${lng.toFixed(6)}\n🗺️ Voir sur la carte: ${mapsUrl}\n⚠️ Envoyé depuis Alertes.App${destinataire}`;
 }
 
 function formatPhone(phone: string): string {
@@ -56,6 +65,7 @@ export default function HomeView({
   actor,
   onToggleTheme,
   onNavigateAbout,
+  onNavigateLanding,
   onSettingsSave,
 }: HomeViewProps) {
   const [settingsOpen, setSettingsOpen] = useState(false);
@@ -95,7 +105,9 @@ export default function HomeView({
       const phoneDigits = phone.startsWith("+") ? phone.slice(1) : phone;
       const waUrl = `https://wa.me/${phoneDigits}?text=${encodedMessage}`;
 
-      window.open(waUrl, "_blank", "noopener,noreferrer");
+      // Use location.href for reliable WhatsApp opening on mobile
+      // window.open is blocked by browsers when called in async context
+      window.location.href = waUrl;
       setLastAlertTime(new Date());
       toast.success("Alerte envoyée via WhatsApp !", {
         description: `Destinataire: ${config.name || phone}`,
@@ -115,8 +127,24 @@ export default function HomeView({
     <div className="min-h-screen flex flex-col">
       {/* Header */}
       <header className="flex items-center justify-between px-4 sm:px-6 h-14 border-b border-border/50 bg-card/50 backdrop-blur-sm sticky top-0 z-40">
-        {/* App name */}
-        <span className="brand-title text-xl sm:text-2xl">Alertes.App</span>
+        {/* App name - clickable to landing */}
+        <button
+          type="button"
+          data-ocid="home.landing.button"
+          onClick={onNavigateLanding}
+          className="brand-title text-xl sm:text-2xl hover:opacity-80 transition-opacity flex items-center gap-1 cursor-pointer bg-transparent border-0 p-0"
+          aria-label="Voir la page de présentation"
+          title="Voir la présentation de l'app"
+        >
+          Alertes.App
+          <ExternalLink
+            className="w-3 h-3 opacity-40 hover:opacity-80 mt-0.5"
+            style={{
+              WebkitTextFillColor: "unset",
+              color: "oklch(var(--alert-red))",
+            }}
+          />
+        </button>
 
         {/* Right actions */}
         <div className="flex items-center gap-1">
